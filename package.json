@@ -32,6 +32,7 @@
     "dev": "tsx src/index.ts",
     "start": "node dist/index.js",
     "ui": "node dist/server.js",
+    "ui---p": "node dist/server.js",
     "dev:ui": "tsx src/server.ts",
     "typecheck": "tsc --noEmit",
     "smoke": "tsx src/index.ts --mock \"explore the current directory and write a summary report\"",
