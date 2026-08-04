@@ -62,6 +62,15 @@ async function completeOpenAICompatible(
   if (data.error?.message) throw new Error(`LLM API error: ${data.error.message}`);
   const message = data.choices?.[0]?.message;
   if (!message) throw new Error("LLM API returned no message.");
+
+  // DeepSeek sometimes returns tool_calls with null names — filter them out
+  if (message.tool_calls) {
+    message.tool_calls = message.tool_calls.filter((tc) => tc.name && tc.name !== "null" && tc.name !== "undefined");
+    if (message.tool_calls.length === 0) {
+      delete message.tool_calls;
+    }
+  }
+
   return message;
 }
 
