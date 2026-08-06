@@ -4,7 +4,8 @@ Give Nova an open-ended task. It plans, uses tools (shell, files, web),
 iterates on the results, and delivers a finished artifact — no hand-holding.
 
 Built for the koola10 team as a self-hosted, low-cost alternative to cloud
-agents like Manus. Zero runtime dependencies, powered by DeepSeek (OpenAI-compatible).
+agents like Manus. Minimal runtime deps (Node built-ins + an optional Neon
+Postgres driver), powered by DeepSeek (OpenAI-compatible).
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -133,20 +134,22 @@ nova --model deepseek-chat --max-steps 40 "Plan and implement the missing featur
 Env vars are read from `.env` / `.env.local` in the working directory or from
 the shell environment.
 
-## Connectors (GitHub · Stripe · Clawdbot)
+## Connectors (GitHub · Stripe · Clawdbot · Postgres)
 
-Nova ships three connector tools, each enabled simply by setting its key:
+Nova ships four connector tools, each enabled simply by setting its key:
 
 | Connector | Env var | What Nova can do |
 |---|---|---|
 | **GitHub** | `GITHUB_TOKEN` | Read repos/issues/PRs, open issues, create PRs, inspect any REST path (`github` tool) |
 | **Stripe** | `STRIPE_SECRET_KEY` | Check balance, list customers/subscriptions/charges, read payment intents (`stripe` tool) |
 | **Clawdbot** | `CLAWDBOT_CLI` (`openclaw`) | Ask the local OpenClaw agent (formerly Clawdbot) to send chat messages (WhatsApp/Telegram/Discord/Slack) or dispatch tasks to its own agent loop (`clawdbot` tool) |
+| **Postgres** | `DATABASE_URL` | Run SQL against a Neon Postgres database — create tables, insert/query rows (`postgres` tool). The Nova UI also persists task history to Postgres so it survives server restarts |
 
 ```bash
 # Enable them in .env:
 GITHUB_TOKEN=ghp_...          # https://github.com/settings/tokens (fine-grained works best)
 STRIPE_SECRET_KEY=sk_test_... # test keys first — never sk_live_ unless you want real charges
+DATABASE_URL=postgresql://... # Neon connection string (https://neon.tech) — enables the postgres tool + task persistence
 npm install -g openclaw       # then CLAWDBOT_CLI=openclaw
 ```
 

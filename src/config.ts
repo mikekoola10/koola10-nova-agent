@@ -44,6 +44,8 @@ export interface NovaConfig {
   githubToken: string;
   stripeKey: string;
   clawdbotCli: string;
+  /** Neon Postgres connection string (optional) — enables the postgres tool + task persistence. */
+  databaseUrl: string;
   /** Browser tool settings. */
   browserHeadless: boolean;
 }
@@ -122,6 +124,7 @@ export function loadConfig(flags: CliFlags): NovaConfig {
     githubToken: env("GITHUB_TOKEN") ?? "",
     stripeKey: env("STRIPE_SECRET_KEY") ?? "",
     clawdbotCli: env("CLAWDBOT_CLI") ?? "openclaw",
+    databaseUrl: env("DATABASE_URL") ?? "",
     browserHeadless: boolEnv("NOVA_BROWSER_HEADLESS", true),
   };
 }

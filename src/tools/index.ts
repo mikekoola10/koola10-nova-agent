@@ -5,6 +5,7 @@ import { listDirectory, readFile, writeFile } from "./files.js";
 import { fetchUrl, webSearch } from "./web.js";
 import { githubApi } from "./github.js";
 import { stripeApi } from "./stripe.js";
+import { postgresQuery } from "./postgres.js";
 import { clawdbot, type ClawdbotAction } from "./clawdbot.js";
 import { browserUse, type BrowserAction } from "./browser.js";
 import { computerUse, type ComputerAction } from "./computer.js";
@@ -137,6 +138,26 @@ export function buildToolDefinitions(): ToolDefinition[] {
     {
       type: "function",
       function: {
+        name: "postgres",
+        description:
+          "Postgres connector — run SQL against the Neon Postgres database using DATABASE_URL. Use for anything that needs durable, queryable storage: create tables, insert records, query data, aggregate results. Returns rows as JSON (or a row count for writes). Use $1, $2… placeholders with `params` for values. Read-only by default unless the query is explicitly a write the task asks for.",
+        parameters: {
+          type: "object",
+          properties: {
+            query: { type: "string", description: "The SQL statement, e.g. SELECT * FROM tasks LIMIT 10 or INSERT INTO … RETURNING id" },
+            params: {
+              type: "array",
+              items: { type: ["string", "number", "boolean", "null"] },
+              description: "Optional bind parameters for $1, $2… placeholders",
+            },
+          },
+          required: ["query"],
+        },
+      },
+    },
+    {
+      type: "function",
+      function: {
         name: "clawdbot",
         description:
           "Clawdbot (OpenClaw) connector — ask the local OpenClaw agent (formerly Clawdbot, https://openclaw.ai) to deliver a message to a chat contact (WhatsApp/Telegram/Discord/Slack), or dispatch a task to Clawdbot's own agent loop. Uses the `openclaw` CLI (override with CLAWDBOT_CLI).",
@@ -229,6 +250,14 @@ export async function dispatchTool(call: ToolCall, config: NovaConfig): Promise<
       return githubApi(config, str(args.path), method, body);
     case "stripe":
       return stripeApi(config, str(args.path), method, body);
+    case "postgres":
+      return postgresQuery(
+        config,
+        str(args.query),
+        Array.isArray(args.params)
+          ? (args.params as (string | number | boolean | null)[])
+          : []
+      );
     case "clawdbot":
       return clawdbot(config, str(args.action) as ClawdbotAction, str(args.contact), str(args.message));
     case "browser":

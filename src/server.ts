@@ -2,8 +2,9 @@
 /**
  * Nova UI server — the Manus-style web interface for the Nova agent.
  *
- * Zero runtime dependencies: built on node:http. Serves the static UI from
- * web/ and exposes a small REST API that drives the real agent loop.
+ * Built on node:http. Serves the static UI from web/ and exposes a small REST
+ * API that drives the real agent loop. Optional Neon Postgres persistence
+ * (DATABASE_URL) makes task history survive restarts.
  *
  *   POST /api/tasks          { task, provider? } -> { id, status }
  *   GET  /api/tasks          -> summaries, newest first
@@ -20,6 +21,7 @@ import { runAgent } from "./agent.js";
 import { keyEnvFor, loadConfig, loadDotEnv, type NovaConfig, type Provider } from "./config.js";
 import { buildToolDefinitions } from "./tools/index.js";
 import { firstLine } from "./util.js";
+import { neon } from "@neondatabase/serverless";
 
 export const VERSION = "0.4.0";
 
@@ -70,11 +72,118 @@ const MAX_STEPS_KEPT = 300;
 const MAX_TASK_CHARS = 5000;
 const MAX_BODY_BYTES = 1_048_576;
 
+interface TaskStore {
+  init(): Promise<void>;
+  loadAll(): Promise<TaskRecord[]>;
+  save(rec: TaskRecord): Promise<void>;
+}
+
+/** Postgres-backed task store (Neon). Steps are stored as JSON text. */
+function createPostgresStore(databaseUrl: string): TaskStore {
+  const sql = neon(databaseUrl);
+  return {
+    async init() {
+      await sql.query(
+        `CREATE TABLE IF NOT EXISTS nova_tasks (
+          id TEXT PRIMARY KEY,
+          task TEXT NOT NULL,
+          status TEXT NOT NULL,
+          provider TEXT NOT NULL,
+          mock BOOLEAN NOT NULL,
+          created_at BIGINT NOT NULL,
+          updated_at BIGINT NOT NULL,
+          steps TEXT NOT NULL,
+          report TEXT,
+          error TEXT,
+          duration_ms BIGINT,
+          tool_calls INTEGER NOT NULL DEFAULT 0
+        )`,
+        []
+      );
+    },
+    async loadAll() {
+      const rows = (await sql.query(
+        `SELECT id, task, status, provider, mock, created_at, updated_at, steps, report, error, duration_ms, tool_calls
+         FROM nova_tasks ORDER BY created_at ASC`,
+        []
+      )) as unknown as Record<string, unknown>[];
+      return rows.map((r) => {
+        let steps: StepLog[] = [];
+        try {
+          steps = JSON.parse(String(r.steps ?? "[]")) as StepLog[];
+        } catch {
+          steps = [];
+        }
+        return {
+          id: String(r.id),
+          task: String(r.task),
+          status: (r.status as TaskRecord["status"]) ?? "error",
+          provider: (r.provider as Provider) ?? "deepseek",
+          mock: Boolean(r.mock),
+          createdAt: Number(r.created_at),
+          updatedAt: Number(r.updated_at),
+          steps,
+          report: r.report == null ? undefined : String(r.report),
+          error: r.error == null ? undefined : String(r.error),
+          durationMs: r.duration_ms == null ? undefined : Number(r.duration_ms),
+          toolCalls: Number(r.tool_calls ?? 0),
+        } satisfies TaskRecord;
+      });
+    },
+    async save(rec: TaskRecord) {
+      await sql.query(
+        `INSERT INTO nova_tasks (id, task, status, provider, mock, created_at, updated_at, steps, report, error, duration_ms, tool_calls)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         ON CONFLICT (id) DO UPDATE SET
+           status = EXCLUDED.status,
+           updated_at = EXCLUDED.updated_at,
+           steps = EXCLUDED.steps,
+           report = EXCLUDED.report,
+           error = EXCLUDED.error,
+           duration_ms = EXCLUDED.duration_ms,
+           tool_calls = EXCLUDED.tool_calls`,
+        [
+          rec.id,
+          rec.task,
+          rec.status,
+          rec.provider,
+          rec.mock,
+          rec.createdAt,
+          rec.updatedAt,
+          JSON.stringify(rec.steps),
+          rec.report ?? null,
+          rec.error ?? null,
+          rec.durationMs ?? null,
+          rec.toolCalls,
+        ]
+      );
+    },
+  };
+}
+
 /** Starts the Nova UI server on 0.0.0.0. Returns the http.Server (already listening). */
-export function startServer(config: NovaConfig, port = 0): Server {
+export async function startServer(config: NovaConfig, port = 0): Promise<Server> {
   const tasks = new Map<string, TaskRecord>();
   // No API key anywhere? Run in mock mode so the UI is demoable immediately.
   const autoMock = config.mock || config.apiKey === "";
+  // Optional Neon Postgres persistence: history survives restarts. If the DB is
+  // unreachable we degrade gracefully to in-memory-only operation.
+  let store: TaskStore | null = null;
+  if (config.databaseUrl) {
+    store = createPostgresStore(config.databaseUrl);
+    try {
+      await store.init();
+      for (const rec of await store.loadAll()) tasks.set(rec.id, rec);
+      console.log(`   db:       Neon Postgres (${tasks.size} task${tasks.size === 1 ? "" : "s"} loaded)`);
+    } catch (err) {
+      console.error(`nova-ui: postgres unavailable (${(err as Error).message}) — running in-memory only`);
+      store = null;
+    }
+  }
+  const persist = (rec: TaskRecord): void => {
+    if (!store) return;
+    void store.save(rec).catch((err) => console.error(`nova-ui: db save failed: ${(err as Error).message}`));
+  };
 
   const serveStatic = (pathname: string, res: ServerResponse): void => {
     const rel = pathname === "/" || pathname === "" ? "index.html" : pathname.replace(/^\/+/, "");
@@ -160,15 +269,18 @@ export function startServer(config: NovaConfig, port = 0): Server {
       toolCalls: 0,
     };
     tasks.set(rec.id, rec);
+    persist(rec);
     void (async () => {
       rec.status = "running";
       rec.updatedAt = Date.now();
+      persist(rec);
       let failed = false;
       const result = await runAgent(task, runConfig, {
         onStep: ({ step, toolNames, elapsedMs }) => {
           if (rec.steps.length >= MAX_STEPS_KEPT) rec.steps.shift();
           rec.steps.push({ step, toolNames, elapsedMs, tools: [] });
           rec.updatedAt = Date.now();
+          persist(rec);
         },
         onTool: ({ name, output, elapsedMs }) => {
           const last = rec.steps[rec.steps.length - 1];
@@ -180,6 +292,7 @@ export function startServer(config: NovaConfig, port = 0): Server {
           rec.status = "error";
           rec.error = err.message;
           rec.updatedAt = Date.now();
+          persist(rec);
         },
       });
       rec.report = result.report;
@@ -187,6 +300,7 @@ export function startServer(config: NovaConfig, port = 0): Server {
       rec.toolCalls = result.toolCalls;
       if (!failed) rec.status = "done";
       rec.updatedAt = Date.now();
+      persist(rec);
     })();
     return rec;
   };
@@ -211,6 +325,7 @@ export function startServer(config: NovaConfig, port = 0): Server {
             github: config.githubToken !== "",
             stripe: config.stripeKey !== "",
             clawdbot: config.clawdbotCli !== "",
+            postgres: config.databaseUrl !== "",
             browser: true, // playwright is lazy-loaded; enabled by default
             computer: true,
           },
@@ -286,14 +401,14 @@ export function startServer(config: NovaConfig, port = 0): Server {
   return server;
 }
 
-function main(): void {
+async function main(): Promise<void> {
   loadDotEnv(process.cwd());
   const config = loadConfig({ cwd: process.cwd() });
   const autoMock = config.apiKey === "";
   const cfg: NovaConfig = autoMock ? { ...config, mock: true } : config;
   const rawPort = Number.parseInt(process.env.PORT ?? "", 10);
   const port = Number.isFinite(rawPort) && rawPort > 0 ? rawPort : 3000;
-  const server = startServer(cfg, port);
+  const server = await startServer(cfg, port);
   const addr = server.address();
   const shown = typeof addr === "object" && addr !== null ? addr.port : port;
   console.log(`⚡ Nova UI v${VERSION}`);
@@ -314,5 +429,8 @@ function main(): void {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main();
+  void main().catch((err) => {
+    console.error(`nova-ui: ${(err as Error).message}`);
+    process.exit(1);
+  });
 }
