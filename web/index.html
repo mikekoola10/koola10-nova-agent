@@ -404,7 +404,7 @@
       <div class="feature-card">
         <div>
           <h3>Your autonomous agent for business</h3>
-          <p>GitHub, Stripe, Clawdbot, Postgres, browser &amp; computer use — one brain, twelve tools.</p>
+          <p>GitHub, Stripe, Clawdbot, Postgres, Hugging Face, browser &amp; computer use — one brain, thirteen tools.</p>
         </div>
         <div class="orbit">
           <div class="ring">
@@ -474,7 +474,7 @@ async function loadHealth() {
     $("#mock-pill").hidden = !state.health.mock;
     $("#tools-chip").textContent = "🧰 " + state.health.tools + " tools";
     const c = state.health.connectors;
-    const labels = [["🐙", "GitHub", c.github], ["💳", "Stripe", c.stripe], ["🤖", "Clawdbot", c.clawdbot], ["🗄️", "Postgres", c.postgres], ["🌐", "Browser", c.browser], ["🖥️", "Computer", c.computer]];
+    const labels = [["🐙", "GitHub", c.github], ["💳", "Stripe", c.stripe], ["🤖", "Clawdbot", c.clawdbot], ["🗄️", "Postgres", c.postgres], ["🤗", "Hugging Face", c.huggingface], ["🌐", "Browser", c.browser], ["🖥️", "Computer", c.computer]];
     $("#connectors").innerHTML = labels.map(([e, n, on]) => `<span class="conn-chip${on ? " on" : ""}">${e} ${n}</span>`).join("");
   } catch { /* health endpoint is best-effort */ }
 }

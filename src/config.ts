@@ -46,6 +46,8 @@ export interface NovaConfig {
   clawdbotCli: string;
   /** Neon Postgres connection string (optional) — enables the postgres tool + task persistence. */
   databaseUrl: string;
+  /** Hugging Face access token (optional) — enables the huggingface tool (inference + Hub). */
+  huggingfaceToken: string;
   /** Browser tool settings. */
   browserHeadless: boolean;
 }
@@ -125,6 +127,7 @@ export function loadConfig(flags: CliFlags): NovaConfig {
     stripeKey: env("STRIPE_SECRET_KEY") ?? "",
     clawdbotCli: env("CLAWDBOT_CLI") ?? "openclaw",
     databaseUrl: env("DATABASE_URL") ?? "",
+    huggingfaceToken: env("HUGGINGFACE_TOKEN") ?? "",
     browserHeadless: boolEnv("NOVA_BROWSER_HEADLESS", true),
   };
 }

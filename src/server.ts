@@ -326,6 +326,7 @@ export async function startServer(config: NovaConfig, port = 0): Promise<Server>
             stripe: config.stripeKey !== "",
             clawdbot: config.clawdbotCli !== "",
             postgres: config.databaseUrl !== "",
+            huggingface: config.huggingfaceToken !== "",
             browser: true, // playwright is lazy-loaded; enabled by default
             computer: true,
           },

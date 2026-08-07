@@ -134,9 +134,9 @@ nova --model deepseek-chat --max-steps 40 "Plan and implement the missing featur
 Env vars are read from `.env` / `.env.local` in the working directory or from
 the shell environment.
 
-## Connectors (GitHub · Stripe · Clawdbot · Postgres)
+## Connectors (GitHub · Stripe · Clawdbot · Postgres · Hugging Face)
 
-Nova ships four connector tools, each enabled simply by setting its key:
+Nova ships five connector tools, each enabled simply by setting its key:
 
 | Connector | Env var | What Nova can do |
 |---|---|---|
@@ -144,12 +144,14 @@ Nova ships four connector tools, each enabled simply by setting its key:
 | **Stripe** | `STRIPE_SECRET_KEY` | Check balance, list customers/subscriptions/charges, read payment intents (`stripe` tool) |
 | **Clawdbot** | `CLAWDBOT_CLI` (`openclaw`) | Ask the local OpenClaw agent (formerly Clawdbot) to send chat messages (WhatsApp/Telegram/Discord/Slack) or dispatch tasks to its own agent loop (`clawdbot` tool) |
 | **Postgres** | `DATABASE_URL` | Run SQL against a Neon Postgres database — create tables, insert/query rows (`postgres` tool). The Nova UI also persists task history to Postgres so it survives server restarts |
+| **Hugging Face** | `HUGGINGFACE_TOKEN` | Run inference on Hub models (`infer`), search models/datasets (`search`), fetch model metadata (`info`) via the `huggingface` tool — text generation and more against api-inference.huggingface.co |
 
 ```bash
 # Enable them in .env:
 GITHUB_TOKEN=ghp_...          # https://github.com/settings/tokens (fine-grained works best)
 STRIPE_SECRET_KEY=sk_test_... # test keys first — never sk_live_ unless you want real charges
 DATABASE_URL=postgresql://... # Neon connection string (https://neon.tech) — enables the postgres tool + task persistence
+HUGGINGFACE_TOKEN=hf_...      # Hugging Face access token (https://huggingface.co/settings/tokens) — enables the huggingface tool
 npm install -g openclaw       # then CLAWDBOT_CLI=openclaw
 ```
 
@@ -159,6 +161,7 @@ Example tasks:
 nova "Check my Stripe balance and list the last 5 customers, then summarize"
 nova "Open an issue in mikekoola10/koola10-nova-agent titled 'v0.2: add browser tool' with a description"
 nova "Send a WhatsApp message via Clawdbot to +15551234567: 'Deploy is green ✅'"
+nova "Use the Hugging Face hub to find the most-downloaded text-generation model under 2GB, then run a short inference on it"
 ```
 
 > ⚠️ The `stripe` tool can also create charges/refunds. Prefer read-only
@@ -176,6 +179,7 @@ nova "Send a WhatsApp message via Clawdbot to +15551234567: 'Deploy is green ✅
 | `fetch_url` | Fetches a page and returns readable text |
 | `github` | GitHub REST API via `GITHUB_TOKEN` |
 | `stripe` | Stripe REST API via `STRIPE_SECRET_KEY` |
+| `huggingface` | Hugging Face inference + Hub search/info via `HUGGINGFACE_TOKEN` |
 | `clawdbot` | OpenClaw (Clawdbot) bridge — send messages / dispatch agent runs |
 | `browser` | Browser use — real headless Chromium via Playwright (open/click/type/screenshot) |
 | `computer` | Computer use — desktop control via xdotool (type/key/mouse/screenshot) |

@@ -6,6 +6,7 @@ import { fetchUrl, webSearch } from "./web.js";
 import { githubApi } from "./github.js";
 import { stripeApi } from "./stripe.js";
 import { postgresQuery } from "./postgres.js";
+import { huggingfaceApi } from "./huggingface.js";
 import { clawdbot, type ClawdbotAction } from "./clawdbot.js";
 import { browserUse, type BrowserAction } from "./browser.js";
 import { computerUse, type ComputerAction } from "./computer.js";
@@ -158,6 +159,27 @@ export function buildToolDefinitions(): ToolDefinition[] {
     {
       type: "function",
       function: {
+        name: "huggingface",
+        description:
+          "Hugging Face connector — run inference on models and search/inspect the Hub using HUGGINGFACE_TOKEN. Actions: infer (run text generation on a model, e.g. gpt2 or meta-llama/Llama-3.1-8B-Instruct), search (find models or datasets by keyword), info (fetch a model's metadata). Returns JSON.",
+        parameters: {
+          type: "object",
+          properties: {
+            action: { type: "string", enum: ["infer", "search", "info"], description: "What to do" },
+            model: { type: "string", description: "Model id for infer/info, e.g. gpt2 or openai-community/gpt2" },
+            inputs: { type: "string", description: "For infer: the input prompt/text to generate from" },
+            parameters: { type: "object", description: "For infer: optional generation params, e.g. {\"max_new_tokens\": 200}" },
+            query: { type: "string", description: "For search: the keyword to search for" },
+            kind: { type: "string", enum: ["models", "datasets"], description: "For search: what to search (default models)" },
+            limit: { type: "integer", description: "For search: max results (default 10, max 50)" },
+          },
+          required: ["action"],
+        },
+      },
+    },
+    {
+      type: "function",
+      function: {
         name: "clawdbot",
         description:
           "Clawdbot (OpenClaw) connector — ask the local OpenClaw agent (formerly Clawdbot, https://openclaw.ai) to deliver a message to a chat contact (WhatsApp/Telegram/Discord/Slack), or dispatch a task to Clawdbot's own agent loop. Uses the `openclaw` CLI (override with CLAWDBOT_CLI).",
@@ -250,6 +272,8 @@ export async function dispatchTool(call: ToolCall, config: NovaConfig): Promise<
       return githubApi(config, str(args.path), method, body);
     case "stripe":
       return stripeApi(config, str(args.path), method, body);
+    case "huggingface":
+      return huggingfaceApi(config, str(args.action), args);
     case "postgres":
       return postgresQuery(
         config,
