@@ -369,7 +369,7 @@ export async function startServer(config: NovaConfig, port = 0): Promise<Server>
           return;
         }
         const provider: Provider =
-          body.provider === "anthropic" || body.provider === "openai" || body.provider === "deepseek"
+          body.provider === "anthropic" || body.provider === "openai" || body.provider === "deepseek" || body.provider === "gemini"
             ? body.provider
             : config.provider;
         const probe = provider === config.provider ? config : loadConfig({ cwd: config.cwd, provider });

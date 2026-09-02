@@ -154,28 +154,101 @@
   }
   .icon-btn:hover { color: var(--text); border-color: var(--border-2); }
 
-  /* ---------- Hero ---------- */
+  /* ---------- Hero / Chat ---------- */
   #hero-view {
     flex: 1; overflow-y: auto;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 16px; padding: 40px 24px;
   }
+  #chat-view {
+    flex: 1; overflow-y: auto;
+    display: flex; flex-direction: column;
+    padding: 20px 24px 8px;
+    scroll-behavior: smooth;
+  }
+  #chat-view:empty::before {
+    content: '';
+  }
+  .chat-welcome {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    flex: 1; gap: 12px; padding: 40px 24px;
+  }
+  .chat-welcome h1 {
+    font-family: var(--serif); font-size: 42px; font-weight: 500;
+    letter-spacing: -.5px; text-align: center;
+  }
+  .chat-welcome .sub { color: var(--muted); font-size: 15px; text-align: center; max-width: 460px; line-height: 1.5; }
   h1 {
     font-family: var(--serif); font-size: 46px; font-weight: 500;
     letter-spacing: -.5px; text-align: center;
   }
   .sub { color: var(--muted); font-size: 15px; text-align: center; max-width: 460px; line-height: 1.5; }
 
+  /* Chat messages */
+  .msg { display: flex; gap: 10px; max-width: min(720px, 100%); margin-bottom: 16px; animation: msg-in .2s ease; }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .msg.assistant { align-self: flex-start; }
+  .msg-avatar {
+    width: 30px; height: 30px; border-radius: 50%; flex: none;
+    display: grid; place-items: center; font-size: 14px; font-weight: 700;
+    margin-top: 2px;
+  }
+  .msg.user .msg-avatar { background: linear-gradient(135deg, #6d5cff, #ff6bc7); }
+  .msg.assistant .msg-avatar { background: linear-gradient(135deg, var(--accent), #9d6bff); box-shadow: 0 2px 8px rgba(124,108,255,.35); }
+  .msg-bubble {
+    padding: 12px 16px; border-radius: 16px; font-size: 14px; line-height: 1.65;
+    max-width: 560px; word-break: break-word;
+  }
+  .msg.user .msg-bubble {
+    background: rgba(124,108,255,.15); border: 1px solid rgba(124,108,255,.25);
+    color: var(--text); border-bottom-right-radius: 4px;
+  }
+  .msg.assistant .msg-bubble {
+    background: var(--card); border: 1px solid var(--border);
+    color: #d9d9e0; border-bottom-left-radius: 4px;
+  }
+  .msg.assistant .msg-bubble.loading {
+    color: var(--muted); font-style: italic;
+  }
+  .msg-meta { font-size: 11px; color: var(--faint); margin-top: 4px; padding: 0 4px; }
+  .msg.user .msg-meta { text-align: right; }
+
+  .typing-dots { display: inline-flex; gap: 4px; padding: 4px 0; }
+  .typing-dots span {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+    animation: dot-bounce .6s ease-in-out infinite;
+  }
+  .typing-dots span:nth-child(2) { animation-delay: .15s; }
+  .typing-dots span:nth-child(3) { animation-delay: .3s; }
+  @keyframes dot-bounce { 0%,80%,100% { opacity:.3; transform:scale(.8); } 40% { opacity:1; transform:scale(1.1); } }
+  @keyframes msg-in { from { opacity:0; transform:translateY(6px); } }
+
+  .msg-steps {
+    margin-top: 8px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .msg-step {
+    display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted);
+    background: rgba(255,255,255,.03); border-radius: 8px; padding: 4px 8px;
+  }
+  .msg-step .step-num {
+    font-size: 10px; font-weight: 700; color: #e9e6ff;
+    background: rgba(124,108,255,.16); padding: 1px 6px; border-radius: 999px;
+  }
+  .msg-step .tool-chip {
+    font-size: 10px; color: var(--cyan); background: rgba(70,224,200,.07);
+    border: 1px solid rgba(70,224,200,.2); padding: 1px 6px; border-radius: 999px;
+  }
+
   .input-shell {
-    width: min(680px, 100%); margin-top: 8px;
+    width: min(680px, 100%);
     background: var(--card);
     border: 1px solid var(--border-2); border-radius: var(--radius-lg);
-    box-shadow: 0 18px 50px rgba(0,0,0,.45);
+    box-shadow: 0 8px 30px rgba(0,0,0,.35);
     transition: border-color .2s, box-shadow .2s;
   }
   .input-shell:focus-within {
     border-color: rgba(124,108,255,.6);
-    box-shadow: 0 18px 60px rgba(0,0,0,.5), 0 0 0 4px rgba(124,108,255,.13);
+    box-shadow: 0 8px 40px rgba(0,0,0,.45), 0 0 0 4px rgba(124,108,255,.13);
   }
   .input-row { display: flex; align-items: flex-end; gap: 8px; padding: 14px 14px 8px; }
   textarea {
@@ -191,6 +264,25 @@
     transition: color .12s, border-color .12s;
   }
   .circle-btn:hover { color: var(--text); border-color: var(--border-2); }
+  .mic-btn {
+    width: 34px; height: 34px; border-radius: 50%; flex: none;
+    border: 2px solid var(--border-2); background: var(--panel-2);
+    color: var(--muted); font-size: 17px; line-height: 1;
+    transition: color .15s, border-color .15s, background .15s, box-shadow .15s;
+    position: relative;
+  }
+  .mic-btn:hover { color: var(--text); border-color: var(--accent); }
+  .mic-btn.recording {
+    color: var(--red); border-color: var(--red);
+    background: rgba(255,107,107,.12);
+    box-shadow: 0 0 0 3px rgba(255,107,107,.25);
+    animation: mic-pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes mic-pulse {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(255,107,107,.25); }
+    50% { box-shadow: 0 0 0 6px rgba(255,107,107,.1); }
+  }
+  .mic-btn.unsupported { opacity: .35; cursor: default; }
   select {
     flex: none; background: var(--panel-2); border: 1px solid var(--border-2);
     border-radius: 10px; color: var(--text); font-size: 12px; padding: 7px 8px; outline: none;
@@ -375,46 +467,36 @@
       <button class="icon-btn" id="settings-btn" title="Settings">⚙</button>
     </div>
 
-    <!-- Hero -->
+    <!-- Chat view (default) -->
     <section id="hero-view">
-      <h1>What can Nova do for you?</h1>
-      <p class="sub">Assign a task — Nova plans, uses its tools, iterates, and delivers a finished result.</p>
-
-      <div class="input-shell">
-        <div class="input-row">
-          <button class="circle-btn" id="attach-btn" title="Attach">+</button>
-          <textarea id="task-input" rows="1" placeholder="Assign a task or type / for more"></textarea>
-          <select id="provider-select" title="Model provider">
-            <option value="deepseek">DeepSeek</option>
-            <option value="anthropic">Claude (Anthropic)</option>
-            <option value="openai">GPT (OpenAI)</option>
-          </select>
-          <button class="send-btn" id="send-btn" title="Run task" disabled>
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 11.5 21 3l-8.5 18-2.2-7.3L3 11.5Zm8 4 8.3-9.6L11.7 14l-.7.5.7-.5Z"/></svg>
-          </button>
-        </div>
-        <div class="input-tools">
-          <span class="mini-chip" id="tools-chip">🧰 loading tools…</span>
-          <span class="mini-chip">⚙ max 25 steps</span>
+      <div id="chat-view">
+        <div class="chat-welcome" id="chat-welcome">
+          <h1>What can Nova do for you?</h1>
+          <p class="sub">Assign a task — Nova plans, uses its tools, iterates, and delivers a finished result.</p>
         </div>
       </div>
 
-      <div class="pills" id="pills"></div>
-
-      <div class="feature-card">
-        <div>
-          <h3>Your autonomous agent for business</h3>
-          <p>GitHub, Stripe, Clawdbot, Postgres, Hugging Face, browser &amp; computer use — one brain, thirteen tools.</p>
-        </div>
-        <div class="orbit">
-          <div class="ring">
-            <span class="o" style="--a:0deg">🐙</span>
-            <span class="o" style="--a:72deg">💳</span>
-            <span class="o" style="--a:144deg">🤖</span>
-            <span class="o" style="--a:216deg">🌐</span>
-            <span class="o" style="--a:288deg">🖥️</span>
+      <div style="display:flex;flex-direction:column;align-items:center;padding:0 24px 16px;width:100%">
+        <div class="pills" id="pills"></div>
+        <div class="input-shell" style="margin-top:12px">
+          <div class="input-row">
+            <button class="circle-btn" id="attach-btn" title="Attach">+</button>
+            <button class="mic-btn" id="mic-btn" title="Voice input (click to speak)">🎤</button>
+            <textarea id="task-input" rows="1" placeholder="Type a prompt or ask Nova anything…"></textarea>
+            <select id="provider-select" title="Model provider">
+              <option value="gemini">Gemini (Free)</option>
+              <option value="deepseek">DeepSeek</option>
+              <option value="anthropic">Claude (Anthropic)</option>
+              <option value="openai">GPT (OpenAI)</option>
+            </select>
+            <button class="send-btn" id="send-btn" title="Send" disabled>
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 11.5 21 3l-8.5 18-2.2-7.3L3 11.5Zm8 4 8.3-9.6L11.7 14l-.7.5.7-.5Z"/></svg>
+            </button>
           </div>
-          <div class="core">⚡</div>
+          <div class="input-tools">
+            <span class="mini-chip" id="tools-chip">🧰 loading tools…</span>
+            <span class="mini-chip" id="steps-chip">⚙ max 25 steps</span>
+          </div>
         </div>
       </div>
     </section>
@@ -473,6 +555,8 @@ async function loadHealth() {
     $("#brain-pill").textContent = (state.health.provider[0].toUpperCase() + state.health.provider.slice(1)) + " · " + state.health.model;
     $("#mock-pill").hidden = !state.health.mock;
     $("#tools-chip").textContent = "🧰 " + state.health.tools + " tools";
+    const stepsChip = $("#steps-chip");
+    if (stepsChip) stepsChip.textContent = "⚙ max " + state.health.maxSteps + " steps";
     const c = state.health.connectors;
     const labels = [["🐙", "GitHub", c.github], ["💳", "Stripe", c.stripe], ["🤖", "Clawdbot", c.clawdbot], ["🗄️", "Postgres", c.postgres], ["🤗", "Hugging Face", c.huggingface], ["🌐", "Browser", c.browser], ["🖥️", "Computer", c.computer]];
     $("#connectors").innerHTML = labels.map(([e, n, on]) => `<span class="conn-chip${on ? " on" : ""}">${e} ${n}</span>`).join("");
@@ -613,6 +697,61 @@ function showHero() {
   loadTasks();
 }
 
+/* ---------------- Chat state ---------------- */
+const chat = { messages: [], activeTaskId: null, chatPoll: null };
+
+function chatView() { return $("#chat-view"); }
+function chatWelcome() { return $("#chat-welcome"); }
+
+function scrollToBottom() {
+  const cv = chatView();
+  requestAnimationFrame(() => { cv.scrollTop = cv.scrollHeight; });
+}
+
+function addChatMsg(role, content, extra) {
+  const welcome = chatWelcome();
+  if (welcome) welcome.remove();
+  const cv = chatView();
+  const el = document.createElement("div");
+  el.className = `msg ${role}`;
+  const avatar = role === "user" ? "K" : "⚡";
+  el.innerHTML = `<div class="msg-avatar">${avatar}</div><div><div class="msg-bubble${extra?.loading ? ' loading' : ''}">${esc(content)}</div>${extra?.meta ? `<div class="msg-meta">${esc(extra.meta)}</div>` : ''}${extra?.stepsHtml || ''}</div>`;
+  cv.appendChild(el);
+  scrollToBottom();
+  return el;
+}
+
+function addLoadingMsg() {
+  const welcome = chatWelcome();
+  if (welcome) welcome.remove();
+  const cv = chatView();
+  const el = document.createElement("div");
+  el.className = "msg assistant";
+  el.id = "loading-msg";
+  el.innerHTML = `<div class="msg-avatar">⚡</div><div><div class="msg-bubble loading"><div class="typing-dots"><span></span><span></span><span></span></div>Nova is working…</div></div>`;
+  cv.appendChild(el);
+  scrollToBottom();
+  return el;
+}
+
+function removeLoadingMsg() {
+  const el = $("#loading-msg");
+  if (el) el.remove();
+}
+
+function renderStepsHtml(steps) {
+  if (!steps || !steps.length) return "";
+  const rows = steps.map((st) => {
+    const tools = (st.tools || []).map((tc) => `<span class="tool-chip">${esc(tc.name)}</span>`).join("");
+    return `<div class="msg-step"><span class="step-num">STEP ${st.step}</span> ${tools}</div>`;
+  }).join("");
+  return `<div class="msg-steps">${rows}</div>`;
+}
+
+function fmtTime(ts) {
+  return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
 /* ---------------- Submit ---------------- */
 async function submitTask() {
   const input = $("#task-input");
@@ -621,15 +760,54 @@ async function submitTask() {
   const provider = $("#provider-select").value;
   const send = $("#send-btn");
   send.disabled = true;
+
+  // Show user message in chat
+  addChatMsg("user", task, { meta: fmtTime(Date.now()) });
+  input.value = "";
+  input.style.height = "auto";
+
+  // Show loading
+  addLoadingMsg();
+
   try {
     const created = await jpost("/api/tasks", { task, provider });
-    input.value = "";
-    input.style.height = "auto";
-    openTask(created.id);
+    chat.activeTaskId = created.id;
+    startChatPoll(created.id);
   } catch (err) {
-    toast(err.message, true);
+    removeLoadingMsg();
+    addChatMsg("assistant", `Error: ${err.message}`, { meta: fmtTime(Date.now()) });
     send.disabled = false;
   }
+}
+
+function startChatPoll(taskId) {
+  stopChatPoll();
+  chat.chatPoll = setInterval(async () => {
+    let t;
+    try { t = await jget("/api/tasks/" + taskId); } catch { return; }
+    if (t.status === "done" || t.status === "error") {
+      stopChatPoll();
+      removeLoadingMsg();
+      if (t.status === "done" && t.report) {
+        addChatMsg("assistant", t.report, {
+          meta: `${fmtTime(t.updatedAt)} · ${t.steps.length} steps · ${fmtDur(t.durationMs)}`,
+          stepsHtml: renderStepsHtml(t.steps),
+        });
+      } else {
+        addChatMsg("assistant", `Error: ${t.error || "unknown error"}`, {
+          meta: fmtTime(t.updatedAt),
+        });
+      }
+      $("#send-btn").disabled = false;
+      // Update sidebar
+      const item = state.tasks.find((x) => x.id === taskId);
+      if (item) { item.status = t.status; item.steps = t.steps.length; item.toolCalls = t.toolCalls; renderTaskList(); }
+    }
+  }, 1200);
+}
+
+function stopChatPoll() {
+  if (chat.chatPoll) { clearInterval(chat.chatPoll); chat.chatPoll = null; }
 }
 
 /* ---------------- Pills / samples ---------------- */
@@ -666,11 +844,10 @@ function init() {
   input.addEventListener("input", () => { autoGrow(); $("#send-btn").disabled = !input.value.trim(); });
   input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submitTask(); } });
   $("#send-btn").addEventListener("click", submitTask);
-  $("#new-task-btn").addEventListener("click", showHero);
-  $("#back-btn").addEventListener("click", showHero);
+  $("#new-task-btn").addEventListener("click", () => { showHero(); input.focus(); });
   $("#provider-select").addEventListener("change", (e) => {
-    const names = { deepseek: "DeepSeek", anthropic: "Claude", openai: "GPT" };
-    toast(`Provider: ${names[e.target.value]} (needs its API key in .env to run for real)`);
+    const names = { gemini: "Gemini", deepseek: "DeepSeek", anthropic: "Claude", openai: "GPT" };
+    toast(`Provider: ${names[e.target.value] || e.target.value}`);
   });
   document.querySelectorAll(".nav-item").forEach((btn) => btn.addEventListener("click", () => {
     document.querySelectorAll(".nav-item").forEach((b) => b.classList.remove("active"));
@@ -679,6 +856,76 @@ function init() {
   }));
   $("#settings-btn").addEventListener("click", () => toast("Settings live in .env — see README and env.example."));
   $("#attach-btn").addEventListener("click", () => toast("File attach is coming soon."));
+
+  /* -------- Voice input (Web Speech API) -------- */
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micBtn = $("#mic-btn");
+  let recognizing = false;
+  let recognition = null;
+
+  if (SpeechRecognition) {
+    recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = "en-US";
+
+    let finalTranscript = "";
+
+    recognition.onresult = (event) => {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalTranscript += transcript + " ";
+        } else {
+          interim += transcript;
+        }
+      }
+      const input = $("#task-input");
+      input.value = finalTranscript + interim;
+      autoGrow();
+      $("#send-btn").disabled = !input.value.trim();
+    };
+
+    recognition.onend = () => {
+      recognizing = false;
+      micBtn.classList.remove("recording");
+      const input = $("#task-input");
+      if (finalTranscript.trim()) {
+        input.value = finalTranscript.trim();
+        autoGrow();
+        $("#send-btn").disabled = false;
+      }
+      finalTranscript = "";
+    };
+
+    recognition.onerror = (e) => {
+      recognizing = false;
+      micBtn.classList.remove("recording");
+      finalTranscript = "";
+      if (e.error === "not-allowed") {
+        toast("Microphone access denied — allow it in your browser settings.", true);
+      } else if (e.error !== "aborted") {
+        toast("Voice input error: " + e.error, true);
+      }
+    };
+
+    micBtn.addEventListener("click", () => {
+      if (recognizing) {
+        recognition.stop();
+      } else {
+        finalTranscript = $("#task-input").value;
+        recognition.start();
+        recognizing = true;
+        micBtn.classList.add("recording");
+        toast("Listening… speak now");
+      }
+    });
+  } else {
+    micBtn.classList.add("unsupported");
+    micBtn.title = "Voice input not supported in this browser";
+    micBtn.addEventListener("click", () => toast("Voice input requires Chrome, Edge, or Safari.", true));
+  }
 
   loadHealth();
   loadTasks();
